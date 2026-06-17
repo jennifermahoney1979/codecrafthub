@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template
 import json
 import os
 from datetime import date
@@ -51,13 +51,18 @@ def is_valid_date(date_str):
 #        ROUTES
 # ---------------------------
 
-@app.route("/courses", methods=["GET"])
+@app.route("/", methods=["GET"])
+def home():
+    return render_template("index.html")
+
+
+@app.route("/api/courses", methods=["GET"])
 def list_courses():
     courses = load_courses()
     return jsonify(courses), 200
 
 
-@app.route("/courses", methods=["POST"])
+@app.route("/api/courses", methods=["POST"])
 def create_course():
     data = request.get_json(force=True) or {}
 
@@ -96,7 +101,7 @@ def create_course():
     return jsonify(new_course), 201
 
 
-@app.route("/courses/<int:course_id>", methods=["GET"])
+@app.route("/api/courses/<int:course_id>", methods=["GET"])
 def get_course(course_id):
     courses = load_courses()
     course = next((c for c in courses if c["id"] == course_id), None)
@@ -107,7 +112,7 @@ def get_course(course_id):
     return jsonify(course), 200
 
 
-@app.route("/courses/<int:course_id>", methods=["PUT"])
+@app.route("/api/courses/<int:course_id>", methods=["PUT"])
 def update_course(course_id):
     data = request.get_json(force=True) or {}
     courses = load_courses()
@@ -144,7 +149,7 @@ def update_course(course_id):
     return jsonify(course), 200
 
 
-@app.route("/courses/<int:course_id>", methods=["DELETE"])
+@app.route("/api/courses/<int:course_id>", methods=["DELETE"])
 def delete_course(course_id):
     courses = load_courses()
 
@@ -160,4 +165,5 @@ def delete_course(course_id):
 
 if __name__ == "__main__":
     ensure_data_file()
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=True)

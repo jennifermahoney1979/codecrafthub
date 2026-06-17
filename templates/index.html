@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Courses API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            box-sizing: border-box;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .course-item {
+            background: #f9f9f9;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #007bff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .course-details {
+            flex: 1;
+        }
+        .course-actions {
+            display: flex;
+            gap: 5px;
+        }
+        .course-actions button {
+            margin: 0;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+        .success {
+            color: green;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Courses API</h1>
+        
+        <div class="section">
+            <h2>Create a Course</h2>
+            <input type="text" id="courseName" placeholder="Course name" required>
+            <textarea id="courseDesc" placeholder="Description (optional)"></textarea>
+            <input type="date" id="courseDate" required>
+            <select id="courseStatus">
+                <option>Not Started</option>
+                <option>In Progress</option>
+                <option>Completed</option>
+            </select>
+            <button onclick="createCourse()">Add Course</button>
+            <div id="createMsg"></div>
+        </div>
+
+        <div class="section">
+            <h2>Courses</h2>
+            <button onclick="loadCourses()">Refresh</button>
+            <div id="coursesList"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/courses';
+
+        async function createCourse() {
+            const name = document.getElementById('courseName').value;
+            const desc = document.getElementById('courseDesc').value;
+            const date = document.getElementById('courseDate').value;
+            const status = document.getElementById('courseStatus').value;
+            const msg = document.getElementById('createMsg');
+
+            if (!name || !date) {
+                msg.innerHTML = '<div class="error">Name and date are required</div>';
+                return;
+            }
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name, description: desc, target_completion_date: date, status
+                    })
+                });
+
+                if (res.ok) {
+                    msg.innerHTML = '<div class="success">✓ Course created!</div>';
+                    document.getElementById('courseName').value = '';
+                    document.getElementById('courseDesc').value = '';
+                    document.getElementById('courseDate').value = '';
+                    loadCourses();
+                } else {
+                    const err = await res.json();
+                    msg.innerHTML = `<div class="error">Error: ${JSON.stringify(err.errors || err.error)}</div>`;
+                }
+            } catch (e) {
+                msg.innerHTML = `<div class="error">Error: ${e.message}</div>`;
+            }
+        }
+
+        async function loadCourses() {
+            try {
+                const res = await fetch(API_URL);
+                const courses = await res.json();
+                const list = document.getElementById('coursesList');
+
+                if (courses.length === 0) {
+                    list.innerHTML = '<p>No courses yet. Create one above!</p>';
+                    return;
+                }
+
+                list.innerHTML = courses.map(c => `
+                    <div class="course-item">
+                        <div class="course-details">
+                            <strong>${c.name}</strong><br>
+                            ${c.description ? `<small>${c.description}</small><br>` : ''}
+                            <small>📅 ${c.target_completion_date} | ${c.status}</small>
+                        </div>
+                        <div class="course-actions">
+                            <button onclick="deleteCourse(${c.id})">Delete</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                document.getElementById('coursesList').innerHTML = `<div class="error">Error loading courses: ${e.message}</div>`;
+            }
+        }
+
+        async function deleteCourse(id) {
+            if (!confirm('Delete this course?')) return;
+            try {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                loadCourses();
+            } catch (e) {
+                alert(`Error: ${e.message}`);
+            }
+        }
+
+        // Load courses on page load
+        loadCourses();
+    </script>
+</body>
+</html>
